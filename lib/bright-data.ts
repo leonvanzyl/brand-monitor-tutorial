@@ -3,25 +3,31 @@ import type { ModelKey } from "./constants";
 
 const API_KEY = process.env.BRIGHT_DATA_API_KEY!;
 
-function headers() {
+function authHeaders() {
   return {
     Authorization: `Bearer ${API_KEY}`,
     "Content-Type": "application/json",
   };
 }
 
+export interface TriggerResult {
+  snapshot_id: string | null;
+  // If the API returned data synchronously (within timeout)
+  immediateData?: Record<string, unknown>[];
+}
+
 export async function triggerScrape(
   model: ModelKey,
   prompt: string,
   country = "us"
-): Promise<{ snapshot_id: string }> {
+): Promise<TriggerResult> {
   const config = LLM_MODELS[model];
 
   const res = await fetch(
     `${BRIGHT_DATA_API_BASE}/scrape?dataset_id=${config.datasetId}&notify=false&include_errors=true`,
     {
       method: "POST",
-      headers: headers(),
+      headers: authHeaders(),
       body: JSON.stringify({
         input: [{ url: config.url, prompt, country }],
       }),
@@ -33,18 +39,31 @@ export async function triggerScrape(
     throw new Error(`Bright Data trigger failed (${res.status}): ${text}`);
   }
 
-  return res.json();
+  const data = await res.json();
+
+  // Async response — got a snapshot_id to poll later
+  if (data.snapshot_id) {
+    return { snapshot_id: data.snapshot_id };
+  }
+
+  // Sync response — data came back immediately (array of results)
+  if (Array.isArray(data)) {
+    return { snapshot_id: null, immediateData: data };
+  }
+
+  // Single object response
+  return { snapshot_id: null, immediateData: [data] };
 }
 
 export async function triggerSerpScrape(
   query: string,
   country = "us"
-): Promise<{ snapshot_id: string }> {
+): Promise<TriggerResult> {
   const res = await fetch(
     `${BRIGHT_DATA_API_BASE}/scrape?dataset_id=${SERP_CONFIG.datasetId}&notify=false&include_errors=true`,
     {
       method: "POST",
-      headers: headers(),
+      headers: authHeaders(),
       body: JSON.stringify({
         input: [{ url: `https://www.google.com/search?q=${encodeURIComponent(query)}`, country }],
       }),
@@ -56,7 +75,17 @@ export async function triggerSerpScrape(
     throw new Error(`SERP trigger failed (${res.status}): ${text}`);
   }
 
-  return res.json();
+  const data = await res.json();
+
+  if (data.snapshot_id) {
+    return { snapshot_id: data.snapshot_id };
+  }
+
+  if (Array.isArray(data)) {
+    return { snapshot_id: null, immediateData: data };
+  }
+
+  return { snapshot_id: null, immediateData: [data] };
 }
 
 export async function pollSnapshot(
@@ -64,7 +93,7 @@ export async function pollSnapshot(
 ): Promise<{ status: "pending" | "ready"; data?: Record<string, unknown>[] }> {
   const res = await fetch(
     `${BRIGHT_DATA_API_BASE}/snapshot/${snapshotId}`,
-    { headers: headers() }
+    { headers: authHeaders() }
   );
 
   if (res.status === 202) {

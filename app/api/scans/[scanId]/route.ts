@@ -21,8 +21,10 @@ export async function GET(
 
   const results = getResultsByScan(scanId);
 
-  // Poll pending results
-  const pendingResults = results.filter((r) => r.status === "pending");
+  // Poll pending results (skip "sync" and "error" — those already resolved)
+  const pendingResults = results.filter(
+    (r) => r.status === "pending" && r.snapshotId !== "sync" && r.snapshotId !== "error"
+  );
   const pollPromises = pendingResults.map(async (result) => {
     try {
       const snapshot = await pollSnapshot(result.snapshotId);

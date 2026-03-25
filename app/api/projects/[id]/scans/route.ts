@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
 import { getProject, getPromptsByProject, createScan, createScanResult, updateScanResult } from "@/lib/db/queries";
-import { triggerScrape, triggerSerpScrape } from "@/lib/bright-data";
+import { triggerScrape, triggerSerpScrape, extractAnswerText, detectMention } from "@/lib/bright-data";
 import { MODEL_KEYS } from "@/lib/constants";
 import type { ModelKey } from "@/lib/constants";
 
@@ -37,13 +37,32 @@ export async function POST(
       triggerPromises.push(
         triggerScrape(model, prompt.text)
           .then((res) => {
-            createScanResult({
-              id: resultId,
-              scanId,
-              model,
-              prompt: prompt.text,
-              snapshotId: res.snapshot_id,
-            });
+            if (res.snapshot_id) {
+              // Async — need to poll later
+              createScanResult({
+                id: resultId,
+                scanId,
+                model,
+                prompt: prompt.text,
+                snapshotId: res.snapshot_id,
+              });
+            } else if (res.immediateData) {
+              // Sync — data came back immediately
+              const answerText = extractAnswerText(res.immediateData);
+              const mentioned = answerText ? detectMention(answerText, project.brand) : null;
+              createScanResult({
+                id: resultId,
+                scanId,
+                model,
+                prompt: prompt.text,
+                snapshotId: "sync",
+              });
+              updateScanResult(resultId, {
+                status: "ready",
+                answerText,
+                mentioned,
+              });
+            }
           })
           .catch((err) => {
             createScanResult({
@@ -67,13 +86,30 @@ export async function POST(
       triggerPromises.push(
         triggerSerpScrape(prompt.text)
           .then((res) => {
-            createScanResult({
-              id: serpResultId,
-              scanId,
-              model: "google_serp",
-              prompt: prompt.text,
-              snapshotId: res.snapshot_id,
-            });
+            if (res.snapshot_id) {
+              createScanResult({
+                id: serpResultId,
+                scanId,
+                model: "google_serp",
+                prompt: prompt.text,
+                snapshotId: res.snapshot_id,
+              });
+            } else if (res.immediateData) {
+              const answerText = extractAnswerText(res.immediateData);
+              const mentioned = answerText ? detectMention(answerText, project.brand) : null;
+              createScanResult({
+                id: serpResultId,
+                scanId,
+                model: "google_serp",
+                prompt: prompt.text,
+                snapshotId: "sync",
+              });
+              updateScanResult(serpResultId, {
+                status: "ready",
+                answerText,
+                mentioned,
+              });
+            }
           })
           .catch((err) => {
             createScanResult({

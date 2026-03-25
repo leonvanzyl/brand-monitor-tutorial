@@ -106,7 +106,7 @@ export function ScanHistoryList({ scans }: { scans: Scan[] }) {
             </button>
             {isExpanded && details && (
               <div className="px-4 pb-4 border-t border-card-border pt-4">
-                <ScanResultsGrid results={details.results} />
+                <ScanResultsGrid results={details.results} brand={details.brand} />
               </div>
             )}
           </div>

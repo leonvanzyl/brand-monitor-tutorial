@@ -178,7 +178,7 @@ export function ScanRunner({ projectId }: { projectId: string }) {
               {scanData.status}
             </span>
           </div>
-          <ScanResultsGrid results={scanData.results} />
+          <ScanResultsGrid results={scanData.results} brand={scanData.brand} />
         </div>
       )}
     </div>
