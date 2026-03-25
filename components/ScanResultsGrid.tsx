@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { MentionBadge } from "./MentionBadge";
 
 interface ScanResult {
@@ -118,6 +118,13 @@ export function ScanResultsGrid({
   brand: string;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopy = useCallback(async (id: string, text: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  }, []);
 
   // Group by prompt
   const prompts = useMemo(
@@ -227,8 +234,33 @@ export function ScanResultsGrid({
                   {result.status === "ready" &&
                     result.answerText &&
                     isExpanded && (
-                      <div className="px-3 pb-3 border-t border-card-border pt-3 max-h-96 overflow-y-auto">
-                        {formatAnswerText(result.answerText, brand)}
+                      <div className="px-3 pb-3 border-t border-card-border pt-3">
+                        <div className="flex justify-end mb-2">
+                          <button
+                            onClick={() => handleCopy(result.id, result.answerText!)}
+                            className="text-[10px] px-2 py-1 rounded border border-card-border text-muted hover:text-accent hover:border-accent/30 transition-colors cursor-pointer flex items-center gap-1"
+                          >
+                            {copiedId === result.id ? (
+                              <>
+                                <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2}>
+                                  <path d="M20 6L9 17l-5-5" />
+                                </svg>
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <svg viewBox="0 0 24 24" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2}>
+                                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                                </svg>
+                                Copy
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <div className="max-h-96 overflow-y-auto">
+                          {formatAnswerText(result.answerText, brand)}
+                        </div>
                       </div>
                     )}
 

@@ -1,7 +1,15 @@
 import { BRIGHT_DATA_API_BASE, LLM_MODELS, SERP_CONFIG } from "./constants";
 import type { ModelKey } from "./constants";
+import fs from "fs";
+import path from "path";
 
 const API_KEY = process.env.BRIGHT_DATA_API_KEY!;
+const DEBUG_LOG = path.join(process.cwd(), "debug-bright-data.log");
+
+function debugLog(label: string, data: unknown) {
+  const entry = `[${new Date().toISOString()}] ${label}\n${JSON.stringify(data, null, 2)}\n\n`;
+  fs.appendFileSync(DEBUG_LOG, entry);
+}
 
 function authHeaders() {
   return {
@@ -22,24 +30,29 @@ export async function triggerScrape(
   country = "us"
 ): Promise<TriggerResult> {
   const config = LLM_MODELS[model];
+  const input: Record<string, string> = { url: config.url, prompt };
+  if (config.supportsCountry && country) {
+    input.country = country;
+  }
+  const requestBody = { input: [input] };
+  const url = `${BRIGHT_DATA_API_BASE}/scrape?dataset_id=${config.datasetId}&notify=false&include_errors=true`;
 
-  const res = await fetch(
-    `${BRIGHT_DATA_API_BASE}/scrape?dataset_id=${config.datasetId}&notify=false&include_errors=true`,
-    {
-      method: "POST",
-      headers: authHeaders(),
-      body: JSON.stringify({
-        input: [{ url: config.url, prompt, country }],
-      }),
-    }
-  );
+  debugLog(`TRIGGER REQUEST [${model}]`, { url, datasetId: config.datasetId, body: requestBody });
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify(requestBody),
+  });
 
   if (!res.ok) {
     const text = await res.text();
+    debugLog(`TRIGGER ERROR [${model}]`, { status: res.status, response: text });
     throw new Error(`Bright Data trigger failed (${res.status}): ${text}`);
   }
 
   const data = await res.json();
+  debugLog(`TRIGGER RESPONSE [${model}]`, data);
 
   // Async response — got a snapshot_id to poll later
   if (data.snapshot_id) {
