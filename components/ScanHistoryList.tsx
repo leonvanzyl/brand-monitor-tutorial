@@ -75,7 +75,7 @@ export function ScanHistoryList({ scans }: { scans: Scan[] }) {
                         : "bg-muted"
                   }`}
                 />
-                <span className="text-muted font-mono text-xs">
+                <span className="text-muted font-mono text-xs" suppressHydrationWarning>
                   {new Date(scan.createdAt).toLocaleString()}
                 </span>
               </div>
