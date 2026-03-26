@@ -1,6 +1,6 @@
 import { eq, desc } from "drizzle-orm";
 import { db } from "./index";
-import { projects, prompts, scans, scanResults } from "./schema";
+import { projects, prompts, scans, scanResults, schedules } from "./schema";
 
 // ── Projects ──
 
@@ -105,11 +105,55 @@ export function createScanResult(data: {
 export function updateScanResult(
   id: string,
   data: {
-    status: string;
+    status?: string;
+    snapshotId?: string;
     answerText?: string | null;
     mentioned?: boolean | null;
     error?: string | null;
   }
 ) {
   return db.update(scanResults).set(data).where(eq(scanResults.id, id)).run();
+}
+
+// ── Schedules ──
+
+export function getSchedulesByProject(projectId: string) {
+  return db
+    .select()
+    .from(schedules)
+    .where(eq(schedules.projectId, projectId))
+    .orderBy(desc(schedules.createdAt))
+    .all();
+}
+
+export function getActiveSchedules() {
+  return db
+    .select()
+    .from(schedules)
+    .where(eq(schedules.active, true))
+    .all();
+}
+
+export function getSchedule(id: string) {
+  return db.select().from(schedules).where(eq(schedules.id, id)).get();
+}
+
+export function createSchedule(data: {
+  id: string;
+  projectId: string;
+  cron: string;
+  label: string;
+}) {
+  return db
+    .insert(schedules)
+    .values({ ...data, active: true, createdAt: new Date().toISOString() })
+    .run();
+}
+
+export function updateScheduleActive(id: string, active: boolean) {
+  return db.update(schedules).set({ active }).where(eq(schedules.id, id)).run();
+}
+
+export function deleteSchedule(id: string) {
+  return db.delete(schedules).where(eq(schedules.id, id)).run();
 }

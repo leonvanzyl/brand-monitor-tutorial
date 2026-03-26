@@ -26,6 +26,17 @@ export const scans = sqliteTable("scans", {
   createdAt: text("created_at").notNull(),
 });
 
+export const schedules = sqliteTable("schedules", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id")
+    .notNull()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  cron: text("cron").notNull(), // cron expression e.g. "0 * * * *"
+  label: text("label").notNull(), // human-readable e.g. "Every hour"
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  createdAt: text("created_at").notNull(),
+});
+
 export const scanResults = sqliteTable("scan_results", {
   id: text("id").primaryKey(),
   scanId: text("scan_id")

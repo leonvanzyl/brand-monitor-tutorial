@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { ScanResultsGrid } from "./ScanResultsGrid";
 
 interface Scan {
@@ -28,22 +28,15 @@ export function ScanHistoryList({ scans }: { scans: Scan[] }) {
   const [expandedScanId, setExpandedScanId] = useState<string | null>(null);
   const [scanDetails, setScanDetails] = useState<Record<string, ScanWithResults>>({});
 
-  const loadScanDetails = useCallback(async (scanId: string) => {
+  async function loadScanDetails(scanId: string) {
     if (scanDetails[scanId]) {
       setExpandedScanId(expandedScanId === scanId ? null : scanId);
       return;
     }
 
-    try {
-      const res = await fetch(`/api/scans/${scanId}`);
-      if (!res.ok) return;
-      const data: ScanWithResults = await res.json();
-      setScanDetails((prev) => ({ ...prev, [scanId]: data }));
-      setExpandedScanId(scanId);
-    } catch {
-      // Silently fail
-    }
-  }, [scanDetails, expandedScanId]);
+    // TODO: Fetch scan details from /api/scans/${scanId}
+    // and store in scanDetails state, then expand
+  }
 
   if (scans.length === 0) {
     return (

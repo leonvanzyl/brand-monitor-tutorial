@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState } from "react";
 import { ScanResultsGrid } from "./ScanResultsGrid";
+
 const MODEL_KEYS = ["chatgpt", "perplexity", "gemini", "grok", "copilot"] as const;
 
 interface ScanData {
@@ -33,31 +34,6 @@ export function ScanRunner({ projectId }: { projectId: string }) {
   const [includeSerp, setIncludeSerp] = useState(true);
   const [isTriggering, setIsTriggering] = useState(false);
   const [scanData, setScanData] = useState<ScanData | null>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const pollScan = useCallback(async (scanId: string) => {
-    try {
-      const res = await fetch(`/api/scans/${scanId}`);
-      if (!res.ok) return;
-      const data: ScanData = await res.json();
-      setScanData(data);
-
-      if (data.status === "completed") {
-        if (intervalRef.current) {
-          clearInterval(intervalRef.current);
-          intervalRef.current = null;
-        }
-      }
-    } catch {
-      // Silently retry on next interval
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, []);
 
   async function handleTrigger() {
     if (selectedModels.length === 0) return;
@@ -65,23 +41,12 @@ export function ScanRunner({ projectId }: { projectId: string }) {
     setScanData(null);
 
     try {
-      const res = await fetch(`/api/projects/${projectId}/scans`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ models: selectedModels, includeSerp }),
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        alert(err.error || "Failed to trigger scan");
-        return;
-      }
-
-      const { scanId } = await res.json();
-
-      // Start polling
-      pollScan(scanId);
-      intervalRef.current = setInterval(() => pollScan(scanId), 3000);
+      // TODO: Implement scan triggering
+      // 1. POST to /api/projects/${projectId}/scans with { models, includeSerp }
+      // 2. Get the scanId from the response
+      // 3. Poll /api/scans/${scanId} every few seconds for results
+      // 4. Update scanData state with the response
+      // 5. Stop polling when scan status is "completed"
     } finally {
       setIsTriggering(false);
     }

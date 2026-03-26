@@ -22,94 +22,6 @@ const MODEL_DISPLAY: Record<string, { name: string; color: string }> = {
   google_serp: { name: "Google SERP", color: "#ea4335" },
 };
 
-/** Split text into segments, highlighting brand mentions */
-function highlightBrand(text: string, brand: string): React.ReactNode[] {
-  if (!brand) return [text];
-  const regex = new RegExp(`(${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
-  const parts = text.split(regex);
-  return parts.map((part, i) =>
-    regex.test(part) ? (
-      <mark
-        key={i}
-        className="bg-accent/20 text-accent font-semibold px-0.5 rounded-sm"
-      >
-        {part}
-      </mark>
-    ) : (
-      <span key={i}>{part}</span>
-    )
-  );
-}
-
-/** Format raw LLM answer text into readable paragraphs */
-function formatAnswerText(text: string, brand: string): React.ReactNode {
-  // Clean up common artifacts: collapse excessive whitespace but preserve structure
-  let cleaned = text
-    .replace(/\[\d+\]/g, "") // remove citation brackets like [1], [2]
-    .replace(/\s{3,}/g, "\n\n") // collapse 3+ spaces into paragraph break
-    .trim();
-
-  // Split into paragraphs on double newlines or numbered list patterns
-  const paragraphs = cleaned
-    .split(/\n\n+/)
-    .flatMap((p) =>
-      // Also split on numbered list items like "1." or "2." at the start of a line
-      p.split(/(?=^\d+\.\s)/m)
-    )
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-  return (
-    <div className="space-y-2">
-      {paragraphs.map((para, i) => {
-        // Check if it looks like a numbered list item
-        const numberedMatch = para.match(/^(\d+)\.\s+([\s\S]+)/);
-        if (numberedMatch) {
-          const [, num, content] = numberedMatch;
-          // Try to extract a title (bold part before a dash or newline)
-          const titleMatch = content.match(/^(.+?)(?:\s*[-—]\s*|\n)([\s\S]+)/);
-          if (titleMatch) {
-            const [, title, body] = titleMatch;
-            return (
-              <div key={i} className="pl-3 border-l-2 border-card-border">
-                <div className="flex items-baseline gap-2 mb-0.5">
-                  <span className="text-accent font-mono text-[10px] shrink-0">
-                    {num}.
-                  </span>
-                  <span className="text-foreground font-medium text-xs">
-                    {highlightBrand(title.trim(), brand)}
-                  </span>
-                </div>
-                <p className="text-xs text-muted leading-relaxed pl-5">
-                  {highlightBrand(body.trim(), brand)}
-                </p>
-              </div>
-            );
-          }
-          return (
-            <div key={i} className="pl-3 border-l-2 border-card-border">
-              <div className="flex items-baseline gap-2">
-                <span className="text-accent font-mono text-[10px] shrink-0">
-                  {num}.
-                </span>
-                <p className="text-xs text-muted leading-relaxed">
-                  {highlightBrand(content.trim(), brand)}
-                </p>
-              </div>
-            </div>
-          );
-        }
-
-        return (
-          <p key={i} className="text-xs text-muted leading-relaxed">
-            {highlightBrand(para, brand)}
-          </p>
-        );
-      })}
-    </div>
-  );
-}
-
 export function ScanResultsGrid({
   results,
   brand,
@@ -259,7 +171,10 @@ export function ScanResultsGrid({
                           </button>
                         </div>
                         <div className="max-h-96 overflow-y-auto">
-                          {formatAnswerText(result.answerText, brand)}
+                          {/* TODO: Implement results parsing and brand highlighting */}
+                          <p className="text-xs text-muted leading-relaxed whitespace-pre-wrap">
+                            {result.answerText}
+                          </p>
                         </div>
                       </div>
                     )}
@@ -270,12 +185,7 @@ export function ScanResultsGrid({
                     !isExpanded && (
                       <div className="px-3 pb-3">
                         <p className="text-xs text-muted leading-relaxed line-clamp-2">
-                          {highlightBrand(
-                            result.answerText
-                              .replace(/\[\d+\]/g, "")
-                              .slice(0, 200),
-                            brand
-                          )}
+                          {result.answerText.slice(0, 200)}
                         </p>
                       </div>
                     )}
