@@ -42,3 +42,8 @@ next-env.d.ts
 
 # sqlite
 sqlite.db
+sqlite.db-shm
+sqlite.db-wal
+
+# debug logs
+debug-*.log
