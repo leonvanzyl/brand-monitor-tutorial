@@ -21,12 +21,6 @@ export function Header() {
             AI Brand Monitor
           </span>
         </Link>
-        <div className="flex items-center gap-4 text-xs text-muted">
-          <span className="hidden sm:inline">
-            Powered by{" "}
-            <span className="text-accent font-medium">Bright Data</span>
-          </span>
-        </div>
       </div>
     </header>
   );
